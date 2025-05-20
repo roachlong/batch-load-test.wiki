@@ -36,6 +36,10 @@ WHERE blocking_txn_fingerprint_id <> '\x0000000000000000'
     FROM crdb_internal.transaction_contention_events                                                                                               
     WHERE blocking_txn_fingerprint_id <> '\x0000000000000000'
       AND waiting_txn_fingerprint_id <> '\x0000000000000000'
+      AND blocking_txn_fingerprint_id <> waiting_txn_fingerprint_id
+      AND blocking_txn_fingerprint_id in (
+        SELECT fingerprint_id FROM crdb_internal.cluster_transaction_statistics
+      )
       AND contention_type = 'SERIALIZATION_CONFLICT'
   )
 LIMIT 1;
@@ -83,7 +87,8 @@ WITH ev AS (
 SELECT ev.role, tx.aggregated_ts, tx.fingerprint_id, tx.app_name, tx.metadata, tx.statistics, tx.aggregation_interval
 FROM crdb_internal.cluster_transaction_statistics tx
 JOIN ev ON ev.fingerprint_id = tx.fingerprint_id
-WHERE tx.app_name = 'train_tracking';
+WHERE tx.app_name = 'train_tracking'
+  AND tx.aggregated_ts = date_trunc('hour', '2025-05-08 06:18:20.489604+00'::timestamptz);
 ```
 
 | column | value |
@@ -373,7 +378,7 @@ FROM crdb_internal.statement_statistics st
 JOIN ev ON ev.fingerprint_id = st.transaction_fingerprint_id
 WHERE metadata ? 'querySummary'
   AND metadata ->> 'querySummary' LIKE '%qrtz_scheduler_state%'
-  AND st.aggregated_ts = '2025-05-08 22:00:00+00'
+  AND st.aggregated_ts = date_trunc('hour', '2025-05-08 06:18:20.489604+00'::timestamptz)
   AND st.app_name = 'train_tracking';
 ```
 
@@ -1293,7 +1298,7 @@ SELECT
   st.aggregation_interval, st.index_recommendations
 FROM crdb_internal.statement_statistics st
 JOIN exploded on stmt_hex = encode(st.fingerprint_id, 'hex')
-WHERE st.aggregated_ts = '2025-05-08 22:00:00+00'
+WHERE st.aggregated_ts = date_trunc('hour', '2025-05-08 06:18:20.489604+00'::timestamptz);
   AND st.app_name = 'train_tracking'
 ORDER BY ord;
 ```
@@ -1327,7 +1332,7 @@ SELECT
   st.aggregation_interval, st.index_recommendations
 FROM crdb_internal.statement_statistics st
 JOIN exploded on stmt_hex = encode(st.fingerprint_id, 'hex')
-WHERE st.aggregated_ts = '2025-05-08 22:00:00+00'
+WHERE st.aggregated_ts = date_trunc('hour', '2025-05-08 06:18:20.489604+00'::timestamptz);
   AND st.app_name = 'train_tracking'
 ORDER BY ord;
 ```
