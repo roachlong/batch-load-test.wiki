@@ -36,7 +36,7 @@ WHERE blocking_txn_fingerprint_id <> '\x0000000000000000'
       AND waiting_txn_fingerprint_id <> '\x0000000000000000'
       AND blocking_txn_fingerprint_id <> waiting_txn_fingerprint_id
       AND blocking_txn_fingerprint_id in (
-        SELECT fingerprint_id FROM crdb_internal.cluster_transaction_statistics
+        SELECT fingerprint_id FROM crdb_internal.transaction_statistics
       )
       AND contention_type = 'SERIALIZATION_CONFLICT'
   )
@@ -83,7 +83,7 @@ WITH ev AS (
   ) AS t (role, fingerprint_id)
 )
 SELECT ev.role, tx.aggregated_ts, tx.fingerprint_id, tx.app_name, tx.metadata, tx.statistics, tx.aggregation_interval
-FROM crdb_internal.cluster_transaction_statistics tx
+FROM crdb_internal.transaction_statistics tx
 JOIN ev ON ev.fingerprint_id = tx.fingerprint_id
 WHERE tx.app_name = 'train_tracking'
   AND tx.aggregated_ts = date_trunc('hour', '2025-05-08 06:18:20.489604+00'::timestamptz);
@@ -1280,7 +1280,7 @@ WITH ev AS (
 txn AS (
   SELECT
     metadata->'stmtFingerprintIDs' AS stmt_ids
-  FROM crdb_internal.cluster_transaction_statistics tx
+  FROM crdb_internal.transaction_statistics tx
   JOIN ev ON ev.fingerprint_id = tx.fingerprint_id
   WHERE ev.role = 'blocking'
 ),
@@ -1314,7 +1314,7 @@ WITH ev AS (
 txn AS (
   SELECT
     metadata->'stmtFingerprintIDs' AS stmt_ids
-  FROM crdb_internal.cluster_transaction_statistics tx
+  FROM crdb_internal.transaction_statistics tx
   JOIN ev ON ev.fingerprint_id = tx.fingerprint_id
   WHERE ev.role = 'waiting'
 ),
