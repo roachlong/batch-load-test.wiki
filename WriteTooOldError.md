@@ -27,11 +27,60 @@ However, if I have two transactions running at the same time such that
 
 Now we have contention and we know that the write intent from Session A is blocking any other changes until it's transaction completes.
 
-## Test and See
-Let's create a write to old contention event.  Open a SQL session on your favorite database and create a table with one record.
+## Test and See Without Contention
+Let's create a write to old based simply on a serializability.  Open a SQL session on your favorite database and create a table with one record.
 ```
 $ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable -e """
-CREATE TABLE kv (id INT PRIMARY KEY, v INT);
+DROP TABLE IF EXISTS kv;
+CREATE TABLE kv (id INT PRIMARY KEY, value INT);
+INSERT INTO kv VALUES (1, 100);
+"""
+```
+
+Then open separate terminals for Sessions A and B
+```
+$ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable
+SET application_name = 'sessionA';
+```
+
+```
+$ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable
+SET application_name = 'sessionB';
+```
+
+Start a transaction as Session A and read from the table:
+```
+BEGIN;
+  SELECT value FROM kv WHERE id = 1;
+```
+
+Under Session B start a transaction write to the table and commit your change.
+```
+BEGIN;
+  UPDATE kv SET value = value + 10 WHERE id = 1;
+COMMIT;
+```
+
+Back in Session A write to the same record and commit:
+```
+  UPDATE kv SET value = value + 1 WHERE id = 1;
+COMMIT;
+```
+
+Session A should now report the conflict and rollback:
+```
+ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/182/1/1/0 at timestamp 1747855446.916703000,0 too old; must write at or above 1747855460.892182000,1: "sql txn" meta={id=9743ba7d key=/Table/182/1/1/0 iso=Serializable pri=0.03245790 epo=0 ts=1747855460.892182000,1 min=1747855446.916703000,0 seq=0} lock=true stat=PENDING rts=1747855446.916703000,0 wto=false gul=1747855447.416703000,0 obs={n1@1747855446.916703000,0}
+SQLSTATE: 40001
+HINT: See: https://www.cockroachlabs.com/docs/v25.2/transaction-retry-error-reference.html
+ROLLBACK
+```
+
+## Test and See With Contention
+Let's create a write to old contention event.  Again, open a SQL session on your favorite database and create a table with one record.
+```
+$ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable -e """
+DROP TABLE IF EXISTS kv;
+CREATE TABLE kv (id INT PRIMARY KEY, value INT);
 INSERT INTO kv VALUES (1, 100);
 """
 ```
