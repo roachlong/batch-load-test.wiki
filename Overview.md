@@ -1,4 +1,4 @@
-Below is an example exception message for a retry transaction error.
+Below is an example exception message for a retry transaction error.  Our goal is to use the CRDB internal observability tables to retrieve the transaction statements related to the exception.  Following are some sample queries to get us started, but please note that the table structure and details are subject to change between versions.  This is just for ad hoc analysis and not meant to be an official or supportable process.
 
 2025-03-11T22:49:51.563518715Z ERROR ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/278560/1/1123448/"ON_TRACK_LIST"/0 at timestamp 1741733390.891523811,0 too old; must write at or above 1741733391.501112050,1: "sql txn" meta={id=a5f339ac key=/Table/278560/1/1123722/"ON_TRACK_LIST"/0 iso=Serializable pri=0.05242717 epo=0 ts=1741733391.501112050,1 min=1741733390.891523811,0 seq=1} lock=true stat=PENDING rts=1741733390.891523811,0 wto=false gul=1741733391.391523811,0
 
