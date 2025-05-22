@@ -30,8 +30,8 @@ Now we have contention and we know that the write intent from Session A is block
 
 
 
-## Example without Contention
-Let's create a write to old based simply on a serializability.  Open a SQL session on your favorite database and create a table with one record.
+## Initial Setup
+Open a SQL session on your favorite database and create a table with one record.
 ```
 $ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable -e """
 DROP TABLE IF EXISTS kv;
@@ -50,6 +50,10 @@ SET application_name = 'sessionA';
 $ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable
 SET application_name = 'sessionB';
 ```
+
+
+## Example without Contention
+Let's create a write to old based simply on a serializability.  
 
 Start a transaction as Session A and read from the table:
 ```
@@ -72,7 +76,7 @@ COMMIT;
 
 Session A should now report the conflict and rollback:
 ```
-ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/182/1/1/0 at timestamp 1747855446.916703000,0 too old; must write at or above 1747855460.892182000,1: "sql txn" meta={id=9743ba7d key=/Table/182/1/1/0 iso=Serializable pri=0.03245790 epo=0 ts=1747855460.892182000,1 min=1747855446.916703000,0 seq=0} lock=true stat=PENDING rts=1747855446.916703000,0 wto=false gul=1747855447.416703000,0 obs={n1@1747855446.916703000,0}
+ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/183/1/1/0 at timestamp 1747918904.308932000,0 too old; must write at or above 1747918914.124997000,1: "sql txn" meta={id=be74b8b3 key=/Table/183/1/1/0 iso=Serializable pri=0.01749950 epo=0 ts=1747918914.124997000,1 min=1747918904.308932000,0 seq=0} lock=true stat=PENDING rts=1747918904.308932000,0 wto=false gul=1747918904.808932000,0 obs={n1@1747918904.308932000,0}
 SQLSTATE: 40001
 HINT: See: https://www.cockroachlabs.com/docs/v25.2/transaction-retry-error-reference.html
 ROLLBACK
@@ -81,25 +85,7 @@ ROLLBACK
 
 
 ## Example with Contention
-Let's create a write to old contention event.  Again, open a SQL session on your favorite database and create a table with one record.
-```
-$ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable -e """
-DROP TABLE IF EXISTS kv;
-CREATE TABLE kv (id INT PRIMARY KEY, value INT);
-INSERT INTO kv VALUES (1, 100);
-"""
-```
-
-Then open separate terminals for Sessions A and B
-```
-$ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable
-SET application_name = 'sessionA';
-```
-
-```
-$ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable
-SET application_name = 'sessionB';
-```
+Let's create a write to old contention event.
 
 Start a transaction as Session A:
 ```
@@ -130,7 +116,7 @@ COMMIT;
 
 Session B should now report the conflict and rollback:
 ```
-ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/173/1/1/0 at timestamp 1747839720.482350000,0 too old; must write at or above 1747839747.199281000,3: "sql txn" meta={id=aa32b8fb key=/Table/173/1/1/0 iso=Serializable pri=0.02878099 epo=0 ts=1747839747.199281000,3 min=1747839720.482350000,0 seq=0} lock=true stat=PENDING rts=1747839720.482350000,0 wto=false gul=1747839720.982350000,0 obs={n1@1747839720.482350000,0}
+ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/183/1/1/0 at timestamp 1747919718.551449000,0 too old; must write at or above 1747919735.380790000,3: "sql txn" meta={id=6d30567a key=/Table/183/1/1/0 iso=Serializable pri=0.03865338 epo=0 ts=1747919735.380790000,3 min=1747919718.551449000,0 seq=0} lock=true stat=PENDING rts=1747919718.551449000,0 wto=false gul=1747919719.051449000,0 obs={n1@1747919718.551449000,0}
 SQLSTATE: 40001
 HINT: See: https://www.cockroachlabs.com/docs/v25.2/transaction-retry-error-reference.html
 ROLLBACK
