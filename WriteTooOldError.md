@@ -1,3 +1,4 @@
+## Explanation
 A write to old error doesn't always imply a contention issue, it depends on the order of execution.  For example, if I have two transactions running at the same time such that
 
 | Session A | Session B |
@@ -27,7 +28,9 @@ However, if I have two transactions running at the same time such that
 
 Now we have contention and we know that the write intent from Session A is blocking any other changes until it's transaction completes.
 
-## Test and See Without Contention
+
+
+## Example without Contention
 Let's create a write to old based simply on a serializability.  Open a SQL session on your favorite database and create a table with one record.
 ```
 $ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable -e """
@@ -75,7 +78,9 @@ HINT: See: https://www.cockroachlabs.com/docs/v25.2/transaction-retry-error-refe
 ROLLBACK
 ```
 
-## Test and See With Contention
+
+
+## Example with Contention
 Let's create a write to old contention event.  Again, open a SQL session on your favorite database and create a table with one record.
 ```
 $ cockroach sql --url postgresql://root@localhost:26257/defaultdb?sslmode=disable -e """
