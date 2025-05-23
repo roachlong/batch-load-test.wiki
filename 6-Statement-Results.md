@@ -12,9 +12,20 @@ Txn ID Prefix:      6d30567a
 In addition to above we can provide the application name, the same that was included with the database connection string, where the exception occurred and the schema name so we can narrow the scope of the exception.  Or we can leave these options blank and look for contention across any application and/or schema.
 
 Another option when looking for conflicts across transactions is where the application team expects contention to manifest in the database.  Options include:
-1. only from connections within the same application name
-1. only connections with different application names
-1. any connection from any application name
+1. 'same_app' - only from connections within the same application name
+1. 'diff_app' - only connections with different application names
+1. 'any_app' - any connection from any application name
+
+We encapsulated the following logic in a [UDF](https://github.com/roachlong/batch-load-test/blob/main/sql/inspect_contention_from_exception.sql) which can be executed as follows.
+```
+SELECT * 
+FROM inspect_contention_from_exception(
+  '...ERROR: details from the exception...',
+  'app_name',         -- or NULL if you don't want to restrict by app
+  'schema_name',      -- or NULL if you don't want to restrict by schema
+  'same_app'          -- or one of the other contention options above
+);
+```
 
 
 ## Contention Record
@@ -71,7 +82,7 @@ failed AS (
 	    c.table_name,
 	    c.index_name,
 	    c.contention_type,
-	    c.stmt_fingerprint_id
+	    COALESCE(i.stmt_fingerprint_id, c.stmt_fingerprint_id) AS stmt_fingerprint_id
 	FROM contention AS c
 	LEFT JOIN insights AS i
 	       ON i.waiting_txn_fingerprint_id = c.waiting_txn_fingerprint_id
@@ -144,7 +155,7 @@ exploded AS (
   SELECT
     fingerprint_id AS txn_id,
     decode(jsonb_array_elements_text(stmt_ids), 'hex') AS stmt_id,
-    row_number() OVER() AS ord
+    row_number() OVER(PARTITION BY fingerprint_id) AS ord
   FROM stmt
 )
 ```
