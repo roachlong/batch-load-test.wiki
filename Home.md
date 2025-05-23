@@ -12,5 +12,5 @@ This wiki is not meant to restate information that is readily available on retry
 
 1) [TransactionAbortedError](https://github.com/roachlong/batch-load-test/wiki/TransactionAbortedError): These are abort‐path errors that do not include a “blocking txn” ID in the error payload.
 
-1) [StatementResults](https://github.com/roachlong/batch-load-test/wiki/StatementResults): Then we'll explore the SQL that can be used to pull relevant information after a transaction retry error.
+1) [StatementResults](https://github.com/roachlong/batch-load-test/wiki/StatementResults): Then we'll explore the SQL that can be used to pull relevant information based on transaction retry error details.
 
