@@ -1,4 +1,6 @@
-The retry error type, contention key, timestamp and txn ID prefix from the exception log details can be used to query the CRDB internal observability tables for information.
+We can use the retry error type, contention key, timestamp and txn ID prefix from the exception log details can be used to query the CRDB internal observability tables for information.
+
+ERROR: restart transaction: TransactionRetryWithProtoRefreshError: **WriteTooOldError**: write for key **/Table/183/1/1/0** at timestamp **1747919718.551449000**,0 too old; must write at or above 1747919735.380790000,3: "sql txn" meta={id=**6d30567a** key=/Table/183/1/1/0 iso=Serializable pri=0.03865338 epo=0 ts=1747919735.380790000,3 min=1747919718.551449000,0 seq=0} lock=true stat=PENDING rts=1747919718.551449000,0 wto=false gul=1747919719.051449000,0 obs={n1@1747919718.551449000,0}
 
 ```
 Retry Error Type:   WriteTooOldError
@@ -6,8 +8,6 @@ Contention Key:     /Table/183/1/1/0
 Timestamp:          1747919718.551449000
 Txn ID Prefix:      6d30567a
 ```
-
-ERROR: restart transaction: TransactionRetryWithProtoRefreshError: **WriteTooOldError**: write for key **/Table/183/1/1/0** at timestamp **1747919718.551449000**,0 too old; must write at or above 1747919735.380790000,3: "sql txn" meta={id=**6d30567a** key=/Table/183/1/1/0 iso=Serializable pri=0.03865338 epo=0 ts=1747919735.380790000,3 min=1747919718.551449000,0 seq=0} lock=true stat=PENDING rts=1747919718.551449000,0 wto=false gul=1747919719.051449000,0 obs={n1@1747919718.551449000,0}
 
 In addition to above we can provide the application name, the same that was included with the database connection string, where the exception occurred and the schema name so we can narrow the scope of the exception.  Or we can leave these options blank and look for contention across any application and/or schema.
 
