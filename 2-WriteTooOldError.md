@@ -82,6 +82,17 @@ HINT: See: https://www.cockroachlabs.com/docs/v25.2/transaction-retry-error-refe
 ROLLBACK
 ```
 
+We encapsulated the logic to retrieve statements related to this conflict in a [UDF](https://github.com/roachlong/batch-load-test/blob/main/sql/inspect_contention_from_exception.sql) which can be executed for this sample exception as follows.
+```
+SELECT * 
+FROM inspect_contention_from_exception(
+  'ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/183/1/1/0 at timestamp 1747918904.308932000,0 too old; must write at or above 1747918914.124997000,1: "sql txn" meta={id=be74b8b3 key=/Table/183/1/1/0 iso=Serializable pri=0.01749950 epo=0 ts=1747918914.124997000,1 min=1747918904.308932000,0 seq=0} lock=true stat=PENDING rts=1747918904.308932000,0 wto=false gul=1747918904.808932000,0 obs={n1@1747918904.308932000,0}',
+  'sessionA',    -- app_name default
+  'public',      -- schema_name default
+  'diff_app'     -- contention option
+);
+```
+
 
 
 ## Example with Contention
@@ -122,5 +133,14 @@ HINT: See: https://www.cockroachlabs.com/docs/v25.2/transaction-retry-error-refe
 ROLLBACK
 ```
 
-
+We encapsulated the logic to retrieve statements related to this conflict in a [UDF](https://github.com/roachlong/batch-load-test/blob/main/sql/inspect_contention_from_exception.sql) which can be executed for this sample exception as follows.
+```
+SELECT * 
+FROM inspect_contention_from_exception(
+  'ERROR: restart transaction: TransactionRetryWithProtoRefreshError: WriteTooOldError: write for key /Table/183/1/1/0 at timestamp 1747919718.551449000,0 too old; must write at or above 1747919735.380790000,3: "sql txn" meta={id=6d30567a key=/Table/183/1/1/0 iso=Serializable pri=0.03865338 epo=0 ts=1747919735.380790000,3 min=1747919718.551449000,0 seq=0} lock=true stat=PENDING rts=1747919718.551449000,0 wto=false gul=1747919719.051449000,0 obs={n1@1747919718.551449000,0}',
+  'sessionB',    -- app_name default
+  'public',      -- schema_name default
+  'diff_app'     -- contention option
+);
+```
 
