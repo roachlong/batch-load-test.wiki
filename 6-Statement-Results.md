@@ -87,7 +87,7 @@ failed AS (
 Now we can pull transaction information related to the failed record above and belonging to the single time block when the exception occurred.  Note that if the transaction is on the 'waiting' side then the application name should match with the app_name in the failed record.  Otherwise, if the transaction is on the 'blocking' side then it depends on the application architecture where we expect conflicts to occur.  It could be limited to connections with the same app_name, or connections from different applications, or any connection from any app.
 ```
 transactions AS (
-	SELECT tx.*,
+	SELECT
 	  CASE
 	    WHEN tx.fingerprint_id = f.blocking_txn_fingerprint_id
 	    THEN 'blocking'
