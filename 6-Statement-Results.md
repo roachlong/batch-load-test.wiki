@@ -60,7 +60,9 @@ insights AS (
 	WHERE txn_id::STRING LIKE '<Txn ID Prefix>%'
 	  AND status = 'Failed'
 	  AND last_error_redactable like '%<Retry Error Type>%'
-	  AND start_time >= to_timestamp(<Timestamp>)::timestamptz
+	  AND start_time BETWEEN
+	      to_timestamp(<Timestamp>)::timestamptz - INTERVAL '30 seconds'
+	  AND to_timestamp(<Timestamp>)::timestamptz + INTERVAL '30 seconds'
 	  AND (<app_name> IS NULL OR app_name = <app_name>)
 	ORDER BY start_time
 	LIMIT 1
@@ -120,7 +122,9 @@ transactions AS (
 	FROM crdb_internal.transaction_statistics tx
 	JOIN failed AS f
 	  ON tx.fingerprint_id in (f.blocking_txn_fingerprint_id, f.waiting_txn_fingerprint_id)
-	 AND tx.aggregated_ts = date_trunc('hour', f.collection_ts)
+	 AND tx.aggregated_ts BETWEEN
+	     date_trunc('hour', f.collection_ts)
+	 AND date_trunc('hour', f.collection_ts) + INTERVAL '1 hour'
 	 AND (
 	       (
 	         tx.fingerprint_id = f.blocking_txn_fingerprint_id
