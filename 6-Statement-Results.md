@@ -71,7 +71,7 @@ insights AS (
 
 
 ## Combined Record
-Now we'll combine the results from the previous CTEs into a single record.  If a contention record doesn't exist we use the data from insights.  Otherwise we ignore the insights record but we coalesce the app_name from insights so that we can match against transaction records using the source of the exception.
+Now we'll combine the results from the previous CTEs into a single record.  If a contention record doesn't exist we use the data from insights.  Otherwise we ignore the insights record but we coalesce the app_name from insights so that we can match against transaction records using the source of the exception.  However, for some retry serializable errors due to preemptive refresh we may may not see a failed query in the insights table, therefore we make a best effort by grabbing the closest record matching the exception criteria
 ```
 failed AS (
 	SELECT
@@ -92,6 +92,21 @@ failed AS (
 	UNION ALL
 	SELECT * FROM insights
 	 WHERE NOT EXISTS (SELECT 1 FROM contention)
+	UNION ALL
+	SELECT start_time::TIMESTAMPTZ AS collection_ts, NULL AS blocking_txn_fingerprint_id,
+	       txn_fingerprint_id AS waiting_txn_fingerprint_id, database_name,
+	       app_name, <schema_name> AS schema_name, NULL AS table_name,
+	       NULL AS index_name, NULL AS contention_type, stmt_fingerprint_id
+	FROM crdb_internal.cluster_execution_insights
+	WHERE txn_id::STRING LIKE '<Txn ID Prefix>%'
+	  AND start_time BETWEEN
+	      to_timestamp(<Timestamp>)::timestamptz - INTERVAL '30 seconds'
+	  AND to_timestamp(<Timestamp>)::timestamptz + INTERVAL '30 seconds'
+	  AND (<app_name> IS NULL OR app_name = <app_name>)
+	  AND query NOT LIKE 'SHOW%'
+	  AND NOT EXISTS (SELECT 1 FROM insights)
+	ORDER BY 1 DESC
+	LIMIT 1
 ),
 ```
 
