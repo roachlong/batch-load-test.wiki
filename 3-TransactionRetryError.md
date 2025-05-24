@@ -20,7 +20,7 @@ SET application_name = 'sessionB';
 ```
 
 
-## ABORT_REASON_PUSHER_ABORTED Example
+## RETRY_SERIALIZABLE Example
 | Session A | Session B |
 | --- | --- |
 | BEGIN; | |
